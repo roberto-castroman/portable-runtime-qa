@@ -3,3 +3,4 @@
 !probe.py
 !bench.py
 !persistence_qa.py
+!test_persistence_qa.py
