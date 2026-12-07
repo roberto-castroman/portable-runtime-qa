@@ -16,7 +16,7 @@ def memory():
         "limit_bytes": cgroup_read("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"),
     }
 
-def run():
+def run(artifacts=None):
     result = {"fixture":"12-page synthetic report; 5000 SQLite rows; Node process holding 24 MiB", "sqlite_ok":False, "node_ok":False, "pdf_ok":False, "memory_before":memory()}
     start=time.monotonic()
     child=None
@@ -51,6 +51,7 @@ def run():
                 subprocess.run([chrome,"--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--disable-background-networking","--user-data-dir="+str(root/"profile"),"--print-to-pdf="+str(pdf),html.as_uri()],timeout=100,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
                 result["pdf_ok"]=pdf.is_file() and pdf.read_bytes().startswith(b"%PDF-")
                 result["pdf_bytes"]=pdf.stat().st_size if pdf.exists() else 0
+                if artifacts is not None and result["pdf_ok"]:artifacts["report_pdf"]=pdf.read_bytes()
             result["pdf_seconds"]=round(time.monotonic()-t,3)
         except Exception as exc:
             result["failure_type"]=type(exc).__name__

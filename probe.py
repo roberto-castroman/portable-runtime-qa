@@ -30,9 +30,14 @@ def probe():
 if __name__=="__main__":
     checks=probe()
     import bench
-    benchmark=bench.run()
+    import uuid
+    boot_id=uuid.uuid4().hex
+    artifacts={}
+    benchmark=bench.run(artifacts=artifacts)
     import persistence_qa
-    persistence=persistence_qa.run()
+    persistence=persistence_qa.run(artifacts=artifacts,boot_id=boot_id)
+    artifacts.clear()
+    checks.update({'boot_id':boot_id,'build_sha':os.environ.get('RENDER_GIT_COMMIT','unknown')[:40]})
     print(json.dumps(persistence),flush=True)
     print(json.dumps(benchmark),flush=True)
     print(json.dumps(checks),flush=True)
