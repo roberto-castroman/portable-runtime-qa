@@ -17,11 +17,13 @@ def run():
             with psycopg2.connect(dsn,connect_timeout=12,sslmode="verify-full",sslrootcert="/etc/ssl/certs/ca-certificates.crt") as conn:
                 with conn.cursor() as cur:
                     cur.execute("SET LOCAL statement_timeout = '8s'")
-                    cur.execute("SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()")
-                    pg["tls"]=cur.fetchone()==(True,)
+                    # Verify the client transport, not the pooler-to-backend socket.
+                    pg["tls"]=bool(conn.info.ssl_in_use)
+                    pg["tls_verify_full"]=conn.info.dsn_parameters.get("sslmode")=="verify-full"
+                    pg["tls_protocol"]=conn.info.ssl_attribute("protocol")
                     cur.execute("SELECT label,encode(payload,'hex') FROM valuapp_qa.fixture WHERE id=1")
                     pg["existing_fixture"]=cur.fetchone()==("synthetic-only","56414c554150502d5141")
-                    pg["ok"]=pg["tls"] and pg["existing_fixture"]
+                    pg["ok"]=pg["tls"] and pg["tls_verify_full"] and pg["existing_fixture"]
             conn.close()
         except Exception as exc:
             pg["error_type"]=type(exc).__name__
