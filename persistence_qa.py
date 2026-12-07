@@ -24,6 +24,21 @@ def run():
             conn.close()
         except Exception as exc:
             pg["error_type"]=type(exc).__name__
+            # Fixed diagnostic categories only. Never return the raw exception.
+            message=str(exc).lower()
+            categories={
+                "tls_certificate":("certificate verify failed","certificate verification","root certificate","certificate has expired","does not match host name","certificate file"),
+                "authentication":("password authentication failed","authentication failed","invalid password","no password supplied"),
+                "channel_binding":("channel binding","channel_binding"),
+                "dns":("could not translate host name","name or service not known","temporary failure in name resolution"),
+                "network":("connection refused","connection timed out","timeout expired","network is unreachable","server closed the connection","connection reset"),
+                "database_role":("role does not exist","database does not exist","does not exist"),
+                "ssl":("ssl error","ssl connection","ssl required","tls"),
+                "connection_options":("invalid connection option","invalid dsn","invalid uri","invalid integer value"),
+                "endpoint":("endpoint is disabled","endpoint is not active","endpoint not found","compute is suspended"),
+            }
+            pg["diagnostic"]=[name for name,patterns in categories.items() if any(pattern in message for pattern in patterns)] or ["unclassified"]
+            del message
         pg["seconds"]=round(time.monotonic()-t,3)
     keys=("QA_S3_ENDPOINT","QA_S3_BUCKET","QA_S3_ACCESS_KEY_ID","QA_S3_SECRET_ACCESS_KEY","QA_S3_REGION")
     if all(os.environ.get(k) for k in keys):
