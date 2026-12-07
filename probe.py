@@ -31,15 +31,18 @@ if __name__=="__main__":
     checks=probe()
     import bench
     benchmark=bench.run()
+    import persistence_qa
+    persistence=persistence_qa.run()
+    print(json.dumps(persistence),flush=True)
     print(json.dumps(benchmark),flush=True)
     print(json.dumps(checks),flush=True)
     if os.environ.get("QA_ONCE")=="1":
         raise SystemExit(0 if checks["ok"] else 1)
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path not in ("/","/api/health","/api/benchmark"):
+            if self.path not in ("/","/api/health","/api/benchmark","/api/persistence"):
                 self.send_error(404);return
-            body=json.dumps(benchmark if self.path=="/api/benchmark" else checks).encode()
+            body=json.dumps(persistence if self.path=="/api/persistence" else benchmark if self.path=="/api/benchmark" else checks).encode()
             self.send_response(200 if checks["ok"] else 503)
             self.send_header("Content-Type","application/json")
             self.send_header("Cache-Control","no-store")
