@@ -29,14 +29,17 @@ def probe():
     return result
 if __name__=="__main__":
     checks=probe()
+    import bench
+    benchmark=bench.run()
+    print(json.dumps(benchmark),flush=True)
     print(json.dumps(checks),flush=True)
     if os.environ.get("QA_ONCE")=="1":
         raise SystemExit(0 if checks["ok"] else 1)
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path not in ("/","/api/health"):
+            if self.path not in ("/","/api/health","/api/benchmark"):
                 self.send_error(404);return
-            body=json.dumps(checks).encode()
+            body=json.dumps(benchmark if self.path=="/api/benchmark" else checks).encode()
             self.send_response(200 if checks["ok"] else 503)
             self.send_header("Content-Type","application/json")
             self.send_header("Cache-Control","no-store")
