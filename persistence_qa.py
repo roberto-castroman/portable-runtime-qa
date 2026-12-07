@@ -14,8 +14,9 @@ def run():
             u=urlparse(dsn)
             if u.scheme not in ("postgres","postgresql") or not u.hostname or not u.hostname.endswith((".neon.tech",".neon.com")):
                 raise ValueError("unexpected destination")
-            with psycopg2.connect(dsn,connect_timeout=12,sslmode="verify-full",sslrootcert="/etc/ssl/certs/ca-certificates.crt",options="-c statement_timeout=8000") as conn:
+            with psycopg2.connect(dsn,connect_timeout=12,sslmode="verify-full",sslrootcert="/etc/ssl/certs/ca-certificates.crt") as conn:
                 with conn.cursor() as cur:
+                    cur.execute("SET LOCAL statement_timeout = '8s'")
                     cur.execute("SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()")
                     pg["tls"]=cur.fetchone()==(True,)
                     cur.execute("SELECT label,encode(payload,'hex') FROM valuapp_qa.fixture WHERE id=1")
@@ -35,6 +36,7 @@ def run():
                 "database_role":("role does not exist","database does not exist","does not exist"),
                 "ssl":("ssl error","ssl connection","ssl required","tls"),
                 "connection_options":("invalid connection option","invalid dsn","invalid uri","invalid integer value"),
+                "pooler_startup":("unsupported startup parameter","unsupported startup option"),
                 "endpoint":("endpoint is disabled","endpoint is not active","endpoint not found","compute is suspended"),
             }
             pg["diagnostic"]=[name for name,patterns in categories.items() if any(pattern in message for pattern in patterns)] or ["unclassified"]
